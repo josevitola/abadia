@@ -97,3 +97,126 @@ INSERT INTO public.languages (iso693_3,"name") VALUES
 	 ('deu','Alemán'),
 	 ('jpn','Japonés'),
 	 ('kbh','Camsá');
+
+-- Align the lookup tables with the current GraphQL models.
+ALTER TABLE public.countries RENAME COLUMN iso3166 TO iso3166_2;
+ALTER TABLE public.countries ALTER COLUMN name SET NOT NULL;
+
+ALTER TABLE public.languages RENAME COLUMN iso693_3 TO iso693;
+ALTER TABLE public.languages ALTER COLUMN name SET NOT NULL;
+
+CREATE TABLE public.humans (
+    id varchar PRIMARY KEY DEFAULT gen_random_uuid()::text,
+    last_name varchar NOT NULL,
+    first_name varchar,
+    country1_id varchar REFERENCES public.countries (iso3166_2),
+    country2_id varchar REFERENCES public.countries (iso3166_2),
+    birthyear integer,
+    deathyear integer,
+    pseudonym varchar,
+    dcr timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE public.publishers (
+    id varchar PRIMARY KEY DEFAULT gen_random_uuid()::text,
+    name varchar NOT NULL,
+    country1_id varchar NOT NULL REFERENCES public.countries (iso3166_2),
+    country2_id varchar REFERENCES public.countries (iso3166_2),
+    parent_id varchar REFERENCES public.publishers (id)
+);
+
+CREATE TABLE public.texts (
+    id varchar PRIMARY KEY DEFAULT gen_random_uuid()::text,
+    title varchar NOT NULL,
+    orig_language_id varchar NOT NULL REFERENCES public.languages (iso693),
+    dcr timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE public.books (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    title varchar NOT NULL,
+    publisher_id varchar NOT NULL REFERENCES public.publishers (id),
+    npages smallint NOT NULL,
+    dcr timestamptz NOT NULL DEFAULT now(),
+    isbn10 bigint,
+    isbn13 bigint,
+    year smallint,
+    printed_in varchar NOT NULL REFERENCES public.countries (iso3166_2),
+    is_compilation boolean NOT NULL DEFAULT false
+);
+
+CREATE TABLE public.text_authors (
+    text_id varchar NOT NULL REFERENCES public.texts (id),
+    author_id varchar NOT NULL REFERENCES public.humans (id),
+    PRIMARY KEY (text_id, author_id)
+);
+
+CREATE TABLE public.book_texts (
+    book_id uuid NOT NULL REFERENCES public.books (id),
+    text_id varchar NOT NULL REFERENCES public.texts (id),
+    orderidx smallint NOT NULL DEFAULT 0,
+    PRIMARY KEY (book_id, text_id)
+);
+
+CREATE TABLE public.book_editors (
+    book_id uuid NOT NULL REFERENCES public.books (id),
+    editor_id varchar NOT NULL REFERENCES public.humans (id),
+    PRIMARY KEY (book_id, editor_id)
+);
+
+CREATE TABLE public.bioentries (
+    id serial PRIMARY KEY,
+    human_id varchar NOT NULL REFERENCES public.humans (id),
+    entry text NOT NULL,
+    appears_in_id uuid NOT NULL REFERENCES public.books (id)
+);
+
+INSERT INTO public.humans
+    (id, last_name, first_name, country1_id, birthyear, pseudonym)
+VALUES
+    ('human-camps', 'Camps', 'Victoria', 'ES', 1941, NULL),
+    ('human-epictetus', 'Epictetus', NULL, 'GR', 50, 'Epictetus'),
+    ('human-sanin', 'Sanín Paz', 'Carolina', 'CO', 1973, NULL),
+    ('human-editor', 'Márquez', 'Lucía', 'CO', 1982, NULL);
+
+INSERT INTO public.publishers (id, name, country1_id)
+VALUES
+    ('publisher-abadia', 'Abadía Editores', 'CO'),
+    ('publisher-gredos', 'Editorial Gredos', 'ES');
+
+INSERT INTO public.languages (iso693, name)
+VALUES ('grc', 'Griego antiguo');
+
+INSERT INTO public.texts (id, title, orig_language_id)
+VALUES
+    ('text-virtue', 'El gobierno de las emociones', 'spa'),
+    ('text-handbook', 'Enquiridión', 'grc'),
+    ('text-editorial', 'La palabra y la ciudad', 'spa');
+
+INSERT INTO public.books
+    (id, title, publisher_id, npages, isbn10, isbn13, year, printed_in, is_compilation)
+VALUES
+    ('b1000000-0000-4000-8000-000000000001', 'El gobierno de las emociones', 'publisher-abadia', 224, 9580000001, 9789580000001, 2021, 'CO', false),
+    ('b1000000-0000-4000-8000-000000000002', 'Escritos breves', 'publisher-gredos', 180, 8420000002, 9788420000002, 2019, 'ES', true);
+
+INSERT INTO public.text_authors (text_id, author_id)
+VALUES
+    ('text-virtue', 'human-camps'),
+    ('text-handbook', 'human-epictetus'),
+    ('text-editorial', 'human-sanin');
+
+INSERT INTO public.book_texts (book_id, text_id, orderidx)
+VALUES
+    ('b1000000-0000-4000-8000-000000000001', 'text-virtue', 1),
+    ('b1000000-0000-4000-8000-000000000002', 'text-handbook', 1),
+    ('b1000000-0000-4000-8000-000000000002', 'text-editorial', 2);
+
+INSERT INTO public.book_editors (book_id, editor_id)
+VALUES
+    ('b1000000-0000-4000-8000-000000000001', 'human-editor'),
+    ('b1000000-0000-4000-8000-000000000002', 'human-editor');
+
+INSERT INTO public.bioentries (human_id, entry, appears_in_id)
+VALUES
+    ('human-camps', 'Filósofa y ensayista española, especialista en ética y filosofía política.', 'b1000000-0000-4000-8000-000000000001'),
+    ('human-epictetus', 'Filósofo estoico de la Antigüedad, nacido en Hierápolis.', 'b1000000-0000-4000-8000-000000000002');
