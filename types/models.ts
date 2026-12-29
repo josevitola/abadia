@@ -31,14 +31,14 @@ export type Book = {
   title: string;
   npages: number;
   dcr: string;
-  year: number;
+  year: number | null;
   printedIn: string;
   isCompilation: boolean;
   editors: Human[];
   authors: Human[];
-  publishedId?: string;
-  isbn10?: number;
-  isbn13?: number;
+  publisherId: string;
+  isbn10?: number | null;
+  isbn13?: number | null;
 };
 
 export type BasicText = Pick<Text, 'id' | 'title' | 'authors'>;

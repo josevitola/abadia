@@ -14,7 +14,7 @@ import React from "react";
 
 function makeClient() {
     const httpLink = new HttpLink({
-        uri: "put your api endpoint here",
+        uri: process.env.NEXT_PUBLIC_GRAPHQL_URL,
     });
 
     return new ApolloClient({
