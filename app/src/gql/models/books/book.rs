@@ -2,7 +2,10 @@ use crate::utils::db::DBManager;
 use crate::{
     gql::{
         models::{
+            bioentries::BiographyEntry,
+            countries::Country,
             humans::{Human, HumanDB},
+            publishers::Publisher,
             texts::{Text, TextDB},
         },
         AppContext,
@@ -30,6 +33,38 @@ pub struct Book {
 
 #[ComplexObject]
 impl Book {
+    async fn publisher(&self, ctx: &Context<'_>) -> Result<Publisher, async_graphql::Error> {
+        let pool = &ctx.data::<AppContext>()?.pool;
+
+        Ok(sqlx::query_as("SELECT * FROM publishers WHERE id = $1")
+            .bind(&self.publisher_id)
+            .fetch_one(pool)
+            .await?)
+    }
+
+    async fn printed_in_country(
+        &self,
+        ctx: &Context<'_>,
+    ) -> Result<Option<Country>, async_graphql::Error> {
+        let country_loader = &ctx.data::<AppContext>()?.loaders.countries;
+
+        Ok(country_loader.load_one(self.printed_in.clone()).await?)
+    }
+
+    async fn biography_entries(
+        &self,
+        ctx: &Context<'_>,
+    ) -> Result<Vec<BiographyEntry>, async_graphql::Error> {
+        let pool = &ctx.data::<AppContext>()?.pool;
+
+        Ok(
+            sqlx::query_as("SELECT * FROM bioentries WHERE appears_in_id = $1 ORDER BY id")
+                .bind(&self.id)
+                .fetch_all(pool)
+                .await?,
+        )
+    }
+
     async fn texts(&self, ctx: &Context<'_>) -> Result<Vec<Text>, async_graphql::Error> {
         let context = ctx.data::<AppContext>()?;
         let pool = &context.pool;
