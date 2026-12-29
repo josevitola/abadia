@@ -125,14 +125,14 @@ CREATE TABLE public.publishers (
     parent_id varchar REFERENCES public.publishers (id)
 );
 
-CREATE TABLE public.texts (
+CREATE TABLE public.works (
     id varchar PRIMARY KEY DEFAULT gen_random_uuid()::text,
     title varchar NOT NULL,
     orig_language_id varchar NOT NULL REFERENCES public.languages (iso693),
     dcr timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE TABLE public.books (
+CREATE TABLE public.editions (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     title varchar NOT NULL,
     publisher_id varchar NOT NULL REFERENCES public.publishers (id),
@@ -145,30 +145,30 @@ CREATE TABLE public.books (
     is_compilation boolean NOT NULL DEFAULT false
 );
 
-CREATE TABLE public.text_authors (
-    text_id varchar NOT NULL REFERENCES public.texts (id),
+CREATE TABLE public.work_authors (
+    work_id varchar NOT NULL REFERENCES public.works (id),
     author_id varchar NOT NULL REFERENCES public.humans (id),
-    PRIMARY KEY (text_id, author_id)
+    PRIMARY KEY (work_id, author_id)
 );
 
-CREATE TABLE public.book_texts (
-    book_id uuid NOT NULL REFERENCES public.books (id),
-    text_id varchar NOT NULL REFERENCES public.texts (id),
+CREATE TABLE public.edition_contents (
+    edition_id uuid NOT NULL REFERENCES public.editions (id),
+    work_id varchar NOT NULL REFERENCES public.works (id),
     orderidx smallint NOT NULL DEFAULT 0,
-    PRIMARY KEY (book_id, text_id)
+    PRIMARY KEY (edition_id, work_id)
 );
 
-CREATE TABLE public.book_editors (
-    book_id uuid NOT NULL REFERENCES public.books (id),
+CREATE TABLE public.edition_editors (
+    edition_id uuid NOT NULL REFERENCES public.editions (id),
     editor_id varchar NOT NULL REFERENCES public.humans (id),
-    PRIMARY KEY (book_id, editor_id)
+    PRIMARY KEY (edition_id, editor_id)
 );
 
 CREATE TABLE public.bioentries (
     id serial PRIMARY KEY,
     human_id varchar NOT NULL REFERENCES public.humans (id),
     entry text NOT NULL,
-    appears_in_id uuid NOT NULL REFERENCES public.books (id)
+    appears_in_id uuid NOT NULL REFERENCES public.editions (id)
 );
 
 INSERT INTO public.humans
@@ -187,31 +187,31 @@ VALUES
 INSERT INTO public.languages (iso693, name)
 VALUES ('grc', 'Griego antiguo');
 
-INSERT INTO public.texts (id, title, orig_language_id)
+INSERT INTO public.works (id, title, orig_language_id)
 VALUES
     ('text-virtue', 'El gobierno de las emociones', 'spa'),
     ('text-handbook', 'Enquiridión', 'grc'),
     ('text-editorial', 'La palabra y la ciudad', 'spa');
 
-INSERT INTO public.books
+INSERT INTO public.editions
     (id, title, publisher_id, npages, isbn10, isbn13, year, printed_in, is_compilation)
 VALUES
     ('b1000000-0000-4000-8000-000000000001', 'El gobierno de las emociones', 'publisher-abadia', 224, 9580000001, 9789580000001, 2021, 'CO', false),
     ('b1000000-0000-4000-8000-000000000002', 'Escritos breves', 'publisher-gredos', 180, 8420000002, 9788420000002, 2019, 'ES', true);
 
-INSERT INTO public.text_authors (text_id, author_id)
+INSERT INTO public.work_authors (work_id, author_id)
 VALUES
     ('text-virtue', 'human-camps'),
     ('text-handbook', 'human-epictetus'),
     ('text-editorial', 'human-sanin');
 
-INSERT INTO public.book_texts (book_id, text_id, orderidx)
+INSERT INTO public.edition_contents (edition_id, work_id, orderidx)
 VALUES
     ('b1000000-0000-4000-8000-000000000001', 'text-virtue', 1),
     ('b1000000-0000-4000-8000-000000000002', 'text-handbook', 1),
     ('b1000000-0000-4000-8000-000000000002', 'text-editorial', 2);
 
-INSERT INTO public.book_editors (book_id, editor_id)
+INSERT INTO public.edition_editors (edition_id, editor_id)
 VALUES
     ('b1000000-0000-4000-8000-000000000001', 'human-editor'),
     ('b1000000-0000-4000-8000-000000000002', 'human-editor');

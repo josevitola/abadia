@@ -11,7 +11,7 @@ impl BookMutation {
         &self,
         ctx: &Context<'_>,
         book_id: String,
-        text_ids: Vec<String>
+        text_ids: Vec<String>,
     ) -> Result<u64, async_graphql::Error> {
         let pool = &ctx.data::<AppContext>()?.pool;
 
@@ -20,8 +20,8 @@ impl BookMutation {
 
         let book_id_col: Vec<String> = vec![book_id; text_ids.len()];
 
-        let text_authors_insert_res = 
-            sqlx::query("INSERT INTO book_texts (book_id, text_id) SELECT * FROM UNNEST($1::uuid[], $2::text[])")
+        let edition_contents_insert_res =
+            sqlx::query("INSERT INTO edition_contents (edition_id, work_id) SELECT * FROM UNNEST($1::uuid[], $2::text[])")
                 .bind(book_id_col)
                 .bind(&text_ids)
                 .execute(conn)
@@ -29,6 +29,6 @@ impl BookMutation {
 
         tx.commit().await?;
 
-        Ok(text_authors_insert_res.rows_affected())
+        Ok(edition_contents_insert_res.rows_affected())
     }
 }

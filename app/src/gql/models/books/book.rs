@@ -71,8 +71,10 @@ impl Book {
 
         let query = sqlx::query(
             "
-            SELECT t.*, bt.orderidx FROM book_texts bt RIGHT JOIN texts t ON (t.id = bt.text_id)
-            WHERE bt.book_id = $1
+            SELECT w.*, ec.orderidx
+            FROM edition_contents ec
+            JOIN works w ON (w.id = ec.work_id)
+            WHERE ec.edition_id = $1
             ORDER BY orderidx
             ",
         )
@@ -85,8 +87,9 @@ impl Book {
         let context = ctx.data::<AppContext>()?;
         let pool = &context.pool;
 
-        let query = sqlx::query("SELECT editor_id AS bridge FROM book_editors WHERE book_id = $1")
-            .bind(&self.id);
+        let query =
+            sqlx::query("SELECT editor_id AS bridge FROM edition_editors WHERE edition_id = $1")
+                .bind(&self.id);
 
         let editor_ids: Vec<String> = get_bridge_ids(query, pool).await?;
         if editor_ids.is_empty() {
@@ -111,12 +114,12 @@ impl Book {
             "
         SELECT h.*
         FROM
-        	books b
-        	LEFT JOIN book_texts bt ON (b.id = bt.book_id)
-        	LEFT JOIN texts t ON (bt.text_id = t.id)
-        	LEFT JOIN text_authors ta ON (t.id = ta.text_id)
-        	LEFT JOIN humans h ON (h.id = ta.author_id)
-        WHERE b.id = $1
+        	editions e
+        	LEFT JOIN edition_contents ec ON (e.id = ec.edition_id)
+        	LEFT JOIN works w ON (ec.work_id = w.id)
+        	LEFT JOIN work_authors wa ON (w.id = wa.work_id)
+        	LEFT JOIN humans h ON (h.id = wa.author_id)
+        WHERE e.id = $1
         GROUP BY h.id
         ORDER BY h.last_name ASC
         ",

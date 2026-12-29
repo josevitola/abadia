@@ -41,19 +41,20 @@ impl TextMutation {
         let text_id_col: Vec<String> = vec![new_text_id.clone(); author_ids.len()];
 
         // following https://github.com/launchbadge/sqlx/blob/main/FAQ.md#how-can-i-bind-an-array-to-a-values-clause-how-can-i-do-bulk-inserts
-        let text_authors_insert_res = 
-            sqlx::query("INSERT INTO text_authors (text_id, author_id) SELECT * FROM UNNEST($1::text[], $2::text[])")
-                .bind(text_id_col)
-                .bind(&author_ids)
-                .execute(conn)
-                .await?;
+        let work_authors_insert_res = sqlx::query(
+            "INSERT INTO work_authors (work_id, author_id) SELECT * FROM UNNEST($1::text[], $2::text[])",
+        )
+        .bind(text_id_col)
+        .bind(&author_ids)
+        .execute(conn)
+        .await?;
 
-        let rows_affected = text_authors_insert_res.rows_affected();
+        let rows_affected = work_authors_insert_res.rows_affected();
 
         if rows_affected != author_ids.len() as u64 {
             tx.rollback().await?;
             return Err(async_graphql::Error {
-                message: "Could not create bridge rows (in text_authors)".into(),
+                message: "Could not create bridge rows (in work_authors)".into(),
                 source: None,
                 extensions: None
             })
@@ -62,7 +63,7 @@ impl TextMutation {
         tx.commit().await?;
 
         Ok(CreateTextWithAuthorsResponse {
-            rows_affected: text_authors_insert_res.rows_affected(),
+            rows_affected: work_authors_insert_res.rows_affected(),
             text_id: new_text_id
         })
     }
@@ -81,15 +82,16 @@ impl TextMutation {
         let author_id_col: Vec<String> = vec![author_id.clone(); text_ids.len()];
 
         // following https://github.com/launchbadge/sqlx/blob/main/FAQ.md#how-can-i-bind-an-array-to-a-values-clause-how-can-i-do-bulk-inserts
-        let text_authors_insert_res = 
-            sqlx::query("INSERT INTO text_authors (text_id, author_id) SELECT * FROM UNNEST($1::text[], $2::text[])")
-                .bind(&text_ids)
-                .bind(author_id_col)
-                .execute(conn)
-                .await?;
+        let work_authors_insert_res = sqlx::query(
+            "INSERT INTO work_authors (work_id, author_id) SELECT * FROM UNNEST($1::text[], $2::text[])",
+        )
+        .bind(&text_ids)
+        .bind(author_id_col)
+        .execute(conn)
+        .await?;
 
         tx.commit().await?;
 
-        Ok(text_authors_insert_res.rows_affected())
+        Ok(work_authors_insert_res.rows_affected())
     }
 }

@@ -22,7 +22,7 @@ impl Loader<String> for TextLoader {
     async fn load(&self, keys: &[String]) -> Result<HashMap<String, Self::Value>, Self::Error> {
         println!("load texts by batch {:?}", keys);
 
-        let hash = sqlx::query_as("SELECT * FROM texts WHERE id = ANY($1)")
+        let hash = sqlx::query_as("SELECT * FROM works WHERE id = ANY($1)")
             .bind(keys)
             .fetch(&self.0)
             .map_ok(|text: Text| (text.id.clone(), text))

@@ -25,7 +25,7 @@ impl Loader<Uuid> for BookLoader {
     async fn load(&self, keys: &[Uuid]) -> Result<HashMap<Uuid, Self::Value>, Self::Error> {
         println!("load books by batch {:?}", keys);
 
-        let book_hash_map = sqlx::query_as("SELECT * FROM books WHERE id = ANY($1)")
+        let book_hash_map = sqlx::query_as("SELECT * FROM editions WHERE id = ANY($1)")
             .bind(keys)
             .fetch(&self.0)
             .map_ok(|book: Book| (book.id, book))

@@ -11,14 +11,14 @@ pub struct BookQuery;
 impl BookQuery {
     async fn books(&self, ctx: &Context<'_>) -> Result<Vec<Book>, async_graphql::Error> {
         let pool = &ctx.data::<AppContext>()?.pool;
-        let query = sqlx::query("SELECT * FROM books ORDER BY title");
+        let query = sqlx::query("SELECT * FROM editions ORDER BY title");
 
         Ok(BookDB::fetch_many(pool, query).await?)
     }
 
     async fn book(&self, ctx: &Context<'_>, id: Uuid) -> Result<Book, async_graphql::Error> {
         let pool = &ctx.data::<AppContext>()?.pool;
-        let query = sqlx::query("SELECT * FROM books WHERE id = $1").bind(id);
+        let query = sqlx::query("SELECT * FROM editions WHERE id = $1").bind(id);
 
         Ok(BookDB::fetch_one(pool, query).await?)
     }

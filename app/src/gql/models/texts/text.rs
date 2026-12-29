@@ -31,7 +31,7 @@ impl Text {
         }
 
         let text_authors: Vec<AuthorId> =
-            sqlx::query("SELECT author_id FROM text_authors WHERE text_id = $1")
+            sqlx::query("SELECT author_id FROM work_authors WHERE work_id = $1")
                 .bind(&self.id)
                 .map(|row: PgRow| AuthorId {
                     author_id: row.get("author_id"),
@@ -63,8 +63,9 @@ impl Text {
         let context = ctx.data::<AppContext>()?;
         let pool = &context.pool;
 
-        let query = sqlx::query("SELECT book_id AS bridge FROM book_texts WHERE text_id = $1")
-            .bind(&self.id);
+        let query =
+            sqlx::query("SELECT edition_id AS bridge FROM edition_contents WHERE work_id = $1")
+                .bind(&self.id);
 
         let book_ids: Vec<Uuid> = query
             .map(|row: PgRow| UuidBridge {

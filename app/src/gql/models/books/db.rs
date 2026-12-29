@@ -8,7 +8,9 @@ use sqlx::{
 
 pub struct CreateBookPayload {
     pub title: String,
-    pub npages: String,
+    pub publisher_id: String,
+    pub npages: i16,
+    pub printed_in: String,
 }
 
 pub struct BookDB;
@@ -18,14 +20,23 @@ impl DBManager<Book, CreateBookPayload> for BookDB {
         tx: &mut PgConnection,
         input: CreateBookPayload,
     ) -> Result<String, DBError> {
-        let CreateBookPayload { title, npages } = input;
+        let CreateBookPayload {
+            title,
+            publisher_id,
+            npages,
+            printed_in,
+        } = input;
 
-        let res: Result<String, sqlx::Error> =
-            sqlx::query_scalar("INSERT INTO texts (title, npages) VALUES ($1, $2) RETURNING ID")
-                .bind(title)
-                .bind(npages)
-                .fetch_one(tx)
-                .await;
+        let res: Result<String, sqlx::Error> = sqlx::query_scalar(
+            "INSERT INTO editions (title, publisher_id, npages, printed_in) \
+             VALUES ($1, $2, $3, $4) RETURNING id::text",
+        )
+        .bind(title)
+        .bind(publisher_id)
+        .bind(npages)
+        .bind(printed_in)
+        .fetch_one(tx)
+        .await;
 
         match res {
             Ok(id) => Ok(id.to_string()),

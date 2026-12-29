@@ -10,14 +10,14 @@ pub struct TextQuery;
 impl TextQuery {
     async fn texts(&self, ctx: &Context<'_>) -> Result<Vec<Text>, async_graphql::Error> {
         let pool = &ctx.data::<AppContext>()?.pool;
-        let query = sqlx::query("SELECT * FROM texts ORDER BY id");
+        let query = sqlx::query("SELECT * FROM works ORDER BY id");
 
         Ok(TextDB::fetch_many(pool, query).await?)
     }
 
     async fn text(&self, ctx: &Context<'_>, id: String) -> Result<Text, async_graphql::Error> {
         let pool = &ctx.data::<AppContext>()?.pool;
-        let query = sqlx::query("SELECT * FROM texts WHERE id = $1").bind(id);
+        let query = sqlx::query("SELECT * FROM works WHERE id = $1").bind(id);
 
         Ok(TextDB::fetch_one(pool, query).await?)
     }
@@ -29,7 +29,7 @@ impl TextQuery {
     ) -> Result<Vec<Text>, async_graphql::Error> {
         let pool = &ctx.data::<AppContext>()?.pool;
         let query =
-            sqlx::query("SELECT t.* FROM text_authors ta JOIN texts t ON (ta.text_id = t.id) WHERE ta.author_id = $1")
+            sqlx::query("SELECT w.* FROM work_authors wa JOIN works w ON (wa.work_id = w.id) WHERE wa.author_id = $1")
             .bind(author_id);
 
         Ok(TextDB::fetch_many(pool, query).await?)
@@ -42,7 +42,7 @@ impl TextQuery {
     ) -> Result<Vec<Text>, async_graphql::Error> {
         let pool = &ctx.data::<AppContext>()?.pool;
         let query =
-            sqlx::query("SELECT t.* FROM book_texts bt JOIN texts t ON (bt.text_id = t.id) WHERE bt.book_id = $1")
+            sqlx::query("SELECT w.* FROM edition_contents ec JOIN works w ON (ec.work_id = w.id) WHERE ec.edition_id = $1")
             .bind(book_id);
 
         Ok(TextDB::fetch_many(pool, query).await?)
@@ -55,7 +55,7 @@ impl TextQuery {
     ) -> Result<Vec<Text>, async_graphql::Error> {
         let pool = &ctx.data::<AppContext>()?.pool;
         let keyword = format!("%{keyword}%");
-        let query = sqlx::query("SELECT * FROM texts WHERE title ILIKE $1").bind(keyword);
+        let query = sqlx::query("SELECT * FROM works WHERE title ILIKE $1").bind(keyword);
 
         Ok(TextDB::fetch_many(pool, query).await?)
     }

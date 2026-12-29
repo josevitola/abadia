@@ -21,7 +21,7 @@ impl DBManager<Text, CreateTextInput> for TextDB {
         } = input;
 
         let res: Result<String, sqlx::Error> = sqlx::query_scalar(
-            "INSERT INTO texts (title, orig_language_id) VALUES ($1, $2) RETURNING ID",
+            "INSERT INTO works (title, orig_language_id) VALUES ($1, $2) RETURNING ID",
         )
         .bind(title)
         .bind(orig_language_id)

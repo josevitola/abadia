@@ -68,7 +68,7 @@ impl Human {
         let context = ctx.data::<AppContext>()?;
         let pool = &context.pool;
 
-        let query = sqlx::query("SELECT text_id AS bridge FROM text_authors WHERE author_id = $1")
+        let query = sqlx::query("SELECT work_id AS bridge FROM work_authors WHERE author_id = $1")
             .bind(&self.id);
 
         let text_ids: Vec<String> = get_bridge_ids(query, pool).await?;
