@@ -1,0 +1,24 @@
+{
+  "identities": [
+    {
+      "name": "abadia-local-admin",
+      "credentials": [
+        {
+          "accessKey": "replace-with-20-hex-characters",
+          "secretKey": "replace-with-64-hex-characters"
+        }
+      ],
+      "actions": ["Admin"]
+    },
+    {
+      "name": "abadia-app",
+      "credentials": [
+        {
+          "accessKey": "replace-with-20-different-hex-characters",
+          "secretKey": "replace-with-64-different-hex-characters"
+        }
+      ],
+      "actions": ["Read:abadia-images", "Write:abadia-images", "List"]
+    }
+  ]
+}

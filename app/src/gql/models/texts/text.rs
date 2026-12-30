@@ -1,6 +1,6 @@
 use super::super::languages::{Language, LanguageDB};
 use crate::gql::context::AppContext;
-use crate::gql::models::books::Book;
+use crate::gql::models::books::{Edition, EditionContent};
 use crate::gql::models::humans::Human;
 use async_graphql::{ComplexObject, Context, SimpleObject};
 use chrono::{DateTime, Utc};
@@ -59,7 +59,7 @@ impl Text {
         Ok(res)
     }
 
-    async fn books(&self, ctx: &Context<'_>) -> Result<Vec<Book>, async_graphql::Error> {
+    async fn editions(&self, ctx: &Context<'_>) -> Result<Vec<Edition>, async_graphql::Error> {
         let context = ctx.data::<AppContext>()?;
         let pool = &context.pool;
 
@@ -67,7 +67,7 @@ impl Text {
             sqlx::query("SELECT edition_id AS bridge FROM edition_contents WHERE work_id = $1")
                 .bind(&self.id);
 
-        let book_ids: Vec<Uuid> = query
+        let edition_ids: Vec<Uuid> = query
             .map(|row: PgRow| UuidBridge {
                 bridge: row.get("bridge"),
             })
@@ -77,18 +77,32 @@ impl Text {
             .map(|row| row.bridge)
             .collect();
 
-        if book_ids.is_empty() {
+        if edition_ids.is_empty() {
             ()
         }
 
-        let book_loader = &context.loaders.books;
+        let edition_loader = &context.loaders.editions;
 
-        Ok(book_loader
-            .load_many(book_ids)
+        Ok(edition_loader
+            .load_many(edition_ids)
             .await?
             .values()
             .cloned()
             .collect())
+    }
+
+    async fn edition_contents(
+        &self,
+        ctx: &Context<'_>,
+    ) -> Result<Vec<EditionContent>, async_graphql::Error> {
+        let pool = &ctx.data::<AppContext>()?.pool;
+
+        Ok(sqlx::query_as(
+            "SELECT * FROM edition_contents WHERE work_id = $1 ORDER BY edition_id, orderidx",
+        )
+        .bind(&self.id)
+        .fetch_all(pool)
+        .await?)
     }
 
     async fn original_language(&self, ctx: &Context<'_>) -> Result<Language, async_graphql::Error> {

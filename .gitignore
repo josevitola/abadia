@@ -1,4 +1,5 @@
 */.env
+storage/s3.json
 app/target
 app/.cargo/*
 db/postgres_data/*

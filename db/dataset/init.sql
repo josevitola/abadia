@@ -86,7 +86,8 @@ INSERT INTO public.countries (iso3166,"name") VALUES
 	 ('DE-SAC','Sajonia'),
 	 ('MX','México'),
 	 ('UY','Uruguay'),
-	 ('IE','Irlanda');
+	 ('IE','Irlanda'),
+	 ('AR','Argentina');
 
 INSERT INTO public.languages (iso693_3,"name") VALUES
 	 ('spa','Español'),
@@ -141,9 +142,18 @@ CREATE TABLE public.editions (
     isbn10 bigint,
     isbn13 bigint,
     year smallint,
-    printed_in varchar NOT NULL REFERENCES public.countries (iso3166_2),
-    is_compilation boolean NOT NULL DEFAULT false
+    printed_in varchar NOT NULL REFERENCES public.countries (iso3166_2)
 );
+
+CREATE TABLE public.books (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    edition_id uuid NOT NULL REFERENCES public.editions (id),
+    owner varchar NOT NULL,
+    current_location varchar NOT NULL,
+    dcr timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX books_edition_id_idx ON public.books (edition_id);
 
 CREATE TABLE public.work_authors (
     work_id varchar NOT NULL REFERENCES public.works (id),
@@ -155,6 +165,10 @@ CREATE TABLE public.edition_contents (
     edition_id uuid NOT NULL REFERENCES public.editions (id),
     work_id varchar NOT NULL REFERENCES public.works (id),
     orderidx smallint NOT NULL DEFAULT 0,
+    content_role varchar NOT NULL DEFAULT 'primary'
+        CHECK (content_role IN ('primary', 'prologue', 'foreword', 'introduction', 'afterword', 'appendix', 'other')),
+    related_work_id varchar REFERENCES public.works (id),
+    CHECK (related_work_id IS NULL OR related_work_id <> work_id),
     PRIMARY KEY (edition_id, work_id)
 );
 
@@ -179,6 +193,12 @@ VALUES
     ('human-sanin', 'Sanín Paz', 'Carolina', 'CO', 1973, NULL),
     ('human-editor', 'Márquez', 'Lucía', 'CO', 1982, NULL);
 
+INSERT INTO public.humans
+    (id, last_name, first_name, country1_id, birthyear, deathyear)
+VALUES
+    ('human-schwob', 'Schwob', 'Marcel', 'FR', 1867, 1905),
+    ('human-borges', 'Borges', 'Jorge Luis', 'AR', 1899, 1986);
+
 INSERT INTO public.publishers (id, name, country1_id)
 VALUES
     ('publisher-abadia', 'Abadía Editores', 'CO'),
@@ -192,24 +212,36 @@ VALUES
     ('text-virtue', 'El gobierno de las emociones', 'spa'),
     ('text-handbook', 'Enquiridión', 'grc'),
     ('text-editorial', 'La palabra y la ciudad', 'spa');
+INSERT INTO public.works (id, title, orig_language_id)
+VALUES
+    ('work-imaginary-lives', 'Vidas imaginarias', 'fra'),
+    ('work-borges-prologue', 'Prólogo a Vidas imaginarias', 'spa');
 
 INSERT INTO public.editions
-    (id, title, publisher_id, npages, isbn10, isbn13, year, printed_in, is_compilation)
+    (id, title, publisher_id, npages, isbn10, isbn13, year, printed_in)
 VALUES
-    ('b1000000-0000-4000-8000-000000000001', 'El gobierno de las emociones', 'publisher-abadia', 224, 9580000001, 9789580000001, 2021, 'CO', false),
-    ('b1000000-0000-4000-8000-000000000002', 'Escritos breves', 'publisher-gredos', 180, 8420000002, 9788420000002, 2019, 'ES', true);
+    ('b1000000-0000-4000-8000-000000000001', 'El gobierno de las emociones', 'publisher-abadia', 224, 9580000001, 9789580000001, 2021, 'CO'),
+    ('b1000000-0000-4000-8000-000000000002', 'Escritos breves', 'publisher-gredos', 180, 8420000002, 9788420000002, 2019, 'ES'),
+    ('b1000000-0000-4000-8000-000000000003', 'Vidas imaginarias', 'publisher-abadia', 240, NULL, NULL, 2015, 'CO');
 
 INSERT INTO public.work_authors (work_id, author_id)
 VALUES
     ('text-virtue', 'human-camps'),
     ('text-handbook', 'human-epictetus'),
-    ('text-editorial', 'human-sanin');
+    ('text-editorial', 'human-sanin'),
+    ('work-imaginary-lives', 'human-schwob'),
+    ('work-borges-prologue', 'human-borges');
 
 INSERT INTO public.edition_contents (edition_id, work_id, orderidx)
 VALUES
     ('b1000000-0000-4000-8000-000000000001', 'text-virtue', 1),
     ('b1000000-0000-4000-8000-000000000002', 'text-handbook', 1),
-    ('b1000000-0000-4000-8000-000000000002', 'text-editorial', 2);
+    ('b1000000-0000-4000-8000-000000000002', 'text-editorial', 2),
+    ('b1000000-0000-4000-8000-000000000003', 'work-imaginary-lives', 1);
+INSERT INTO public.edition_contents
+    (edition_id, work_id, orderidx, content_role, related_work_id)
+VALUES
+    ('b1000000-0000-4000-8000-000000000003', 'work-borges-prologue', 0, 'prologue', 'work-imaginary-lives');
 
 INSERT INTO public.edition_editors (edition_id, editor_id)
 VALUES

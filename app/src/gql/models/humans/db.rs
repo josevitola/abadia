@@ -40,8 +40,8 @@ impl HumanDB {
         let res: Result<String, sqlx::Error> = sqlx::query_scalar(
             "
             INSERT INTO humans
-                (last_name, first_name, country1_id, country2_id, birthyear, pseudonym)
-            VALUES ($1, $2, $3, $4, $5, $6)
+                (last_name, first_name, country1_id, country2_id, birthyear, pseudonym, deathyear)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
             RETURNING ID
         ",
         )
