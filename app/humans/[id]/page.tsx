@@ -15,20 +15,53 @@ export default async function Home({ params }: PageProps) {
     });
 
     const { human } = data;
+    const editions = new Map<
+        string,
+        { title: string; year: number | null; publisher: string }
+    >();
+    human.works.forEach((work) => {
+        work.editions.forEach((edition) => {
+            if (!editions.has(edition.id)) {
+                editions.set(edition.id, {
+                    title: edition.title,
+                    year: edition.year,
+                    publisher: edition.publisher.name,
+                });
+            }
+        });
+    });
 
     return (
         <div className={styles.page}>
             <main className={styles.main}>
+                <p><Link href="/humans">Autores y personas</Link></p>
                 <h1 style={serif500.style}>{human.name}</h1>
                 <h3>({human.birthyear || 'desconocido'}-{human.deathyear})</h3>
-                <div>
-                    <span>nacido en <strong>{human.country1.name}</strong></span>
-                </div>
+                {human.country1 && (
+                    <div>
+                        <span>nacido en <strong>{human.country1.name}</strong></span>
+                    </div>
+                )}
 
-                <h3>Textos:</h3>
+                <h3>Obras:</h3>
                 <ul>
-                    {(human.texts.map(({ id, title }) => <li key={id}><Link href={`/texts/${id}`}>{title}</Link></li>))}
+                    {(human.works.map(({ id, title }) => <li key={id}><Link href={`/works/${id}`}>{title}</Link></li>))}
                 </ul>
+
+                {editions.size > 0 && (
+                    <section>
+                        <h2>Ediciones donde aparecen estas obras</h2>
+                        <ul>
+                            {[...editions.entries()].map(([id, edition]) => (
+                                <li key={id}>
+                                    <Link href={`/editions/${id}`}>{edition.title}</Link>
+                                    {" — "}{edition.publisher}
+                                    {" — "}{edition.year ?? "Año sin registrar"}
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
             </main>
         </div>
     );

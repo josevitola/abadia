@@ -1,9 +1,10 @@
-export type Text = {
+export type Work = {
   id: string;
   title: string;
   origLanguageId: string;
   dcr: string;
   authors: Human[];
+  editions: Pick<Edition, 'id' | 'title'>[];
 };
 
 export type Country = {
@@ -26,14 +27,13 @@ export type Human = {
   dcr: string;
 };
 
-export type Book = {
+export type Edition = {
   id: string;
   title: string;
   npages: number;
   dcr: string;
   year: number | null;
   printedIn: string;
-  isCompilation: boolean;
   editors: Human[];
   authors: Human[];
   publisherId: string;
@@ -41,8 +41,43 @@ export type Book = {
   isbn13?: number | null;
 };
 
-export type BasicText = Pick<Text, 'id' | 'title' | 'authors'>;
+export type EditionContentRole =
+  | 'primary'
+  | 'prologue'
+  | 'foreword'
+  | 'introduction'
+  | 'afterword'
+  | 'appendix'
+  | 'other';
 
-export type BasicBook = Pick<Book, 'id' | 'title'> & {
-  texts: BasicText[];
+export type EditionContent = {
+  editionId: string;
+  workId: string;
+  orderidx: number;
+  contentRole: EditionContentRole;
+  relatedWork: Pick<Work, 'id' | 'title'> | null;
+  work: Pick<Work, 'id' | 'title'> & {
+    authors: Pick<Human, 'id' | 'name'>[];
+  };
+};
+
+export type EditionPreview = Pick<Edition, 'id' | 'title' | 'year'> & {
+  publisher: Pick<Publisher, 'name'>;
+  contents: EditionContent[];
+};
+
+export type Publisher = {
+  id: string;
+  name: string;
+};
+
+export type Book = {
+  id: string;
+  editionId: string;
+  owner: string;
+  currentLocation: string;
+  dcr: string;
+  edition: Pick<Edition, 'id' | 'title' | 'year'> & {
+    publisher: Pick<Publisher, 'name'>;
+  };
 };

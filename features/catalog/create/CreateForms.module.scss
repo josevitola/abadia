@@ -1,0 +1,76 @@
+@use '@/styles/sass/variables' as *;
+
+.form {
+  width: min(60vw, 760px);
+
+  h1 {
+    margin-bottom: 1.25rem;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.9rem 0;
+}
+
+.select {
+  border: 1px solid $lightgray;
+  background-color: $lightgray;
+  color: $gray;
+  font: inherit;
+  min-height: 38px;
+  padding: 0.5rem;
+}
+
+.authorActions {
+  margin-top: -0.4rem;
+}
+
+.countryActions {
+  margin: -0.4rem 0 1rem;
+}
+
+.authorForm {
+  border-left: 2px solid $primary;
+  margin: 1rem 0;
+  padding-left: 1rem;
+}
+
+.countryForm {
+  border-left: 2px solid $primary;
+  margin: 1rem 0;
+  padding-left: 1rem;
+}
+
+.requiredNote {
+  margin: 0.9rem 0;
+}
+
+.authorIdentity {
+  border: 0;
+  margin: 0.9rem 0;
+  padding: 0;
+}
+
+.identityOption {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.6rem 0;
+}
+
+.required {
+  color: $primary;
+}
+
+.error {
+  color: #b42318;
+}
+
+@media (max-width: 600px) {
+  .form {
+    width: 88vw;
+  }
+}

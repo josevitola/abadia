@@ -1,4 +1,4 @@
-import { Country, Human, Text } from '@/types/models';
+import { Country } from '@/types/models';
 import { gql } from '@apollo/client';
 
 export const GET_COUNTRIES = gql`

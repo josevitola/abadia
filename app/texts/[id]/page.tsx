@@ -1,17 +1,6 @@
-import styles from "@/app/page.module.css";
-import { ServerText } from "@/components/ServerText/ServerText";
+import { redirect } from "next/navigation";
 
-type PageProps = {
-    params: Promise<{ id: string }>;
-}
-
-export default async function Home({ params }: PageProps) {
+export default async function TextsIdRedirect({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
-    return (
-        <div className={styles.page}>
-            <main className={styles.main}>
-                <ServerText textId={id.toString()} />
-            </main>
-        </div>
-    );
+    redirect(`/works/${id}`);
 }

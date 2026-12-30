@@ -1,4 +1,4 @@
-import { Human, Text } from '@/types/models';
+import { Human, Work } from '@/types/models';
 import { gql } from '@apollo/client';
 
 export const GET_HUMAN_DETAIL = gql`
@@ -18,9 +18,17 @@ export const GET_HUMAN_DETAIL = gql`
       pseudonym
       dcr
       name
-      texts {
+      works: texts {
         id
         title
+        editions {
+          id
+          title
+          year
+          publisher {
+            name
+          }
+        }
       }
     }
   }
@@ -28,6 +36,14 @@ export const GET_HUMAN_DETAIL = gql`
 
 export type GetHumanDetailResponse = {
   human: Human & {
-    texts: Pick<Text, 'id' | 'title'>[];
+    country1: Human["country1"] | null;
+    works: (Pick<Work, 'id' | 'title'> & {
+      editions: {
+        id: string;
+        title: string;
+        year: number | null;
+        publisher: { name: string };
+      }[];
+    })[];
   };
 };
