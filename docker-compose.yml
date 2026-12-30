@@ -1,0 +1,90 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    env_file:
+      - ./be/db/.env
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./be/db/dataset/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.59
+    command:
+      - server
+      - -dir=/data
+      - -s3
+      - -s3.config=/etc/seaweedfs/s3.json
+      - -ip=seaweedfs
+      - -ip.bind=0.0.0.0
+      - -master.volumeSizeLimitMB=1024
+      - -volume.max=0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - seaweedfs_data:/data
+      - ./be/storage/s3.json:/etc/seaweedfs/s3.json:ro
+
+  storage-init:
+    image: chrislusf/seaweedfs:4.59
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        for attempt in $(seq 1 30); do
+          if printf 's3.bucket.list\n' | weed shell -master=seaweedfs:9333 > /tmp/buckets 2>&1; then
+            if ! grep -q 'abadia-images' /tmp/buckets; then
+              printf 's3.bucket.create -name abadia-images\n' | weed shell -master=seaweedfs:9333
+            fi
+            exit 0
+          fi
+          sleep 2
+        done
+        echo "SeaweedFS did not become ready; the bucket was not created." >&2
+        cat /tmp/buckets >&2
+        exit 1
+    depends_on:
+      - seaweedfs
+
+  backend:
+    build:
+      context: ./be/app
+    restart: unless-stopped
+    env_file:
+      - ./be/db/.env
+    environment:
+      URL: 0.0.0.0:3000
+    command:
+      - sh
+      - -c
+      - export DATABASE_URL="postgresql://$${POSTGRES_USER}:$${POSTGRES_PASSWORD}@db:5432/$${POSTGRES_DB}"; exec /usr/local/bin/abadia-be
+    ports:
+      - "3001:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./fe
+      args:
+        NEXT_PUBLIC_GRAPHQL_URL: ${NEXT_PUBLIC_GRAPHQL_URL:-http://localhost:3001/}
+    restart: unless-stopped
+    environment:
+      GRAPHQL_URL: http://backend:3000/
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  seaweedfs_data:
