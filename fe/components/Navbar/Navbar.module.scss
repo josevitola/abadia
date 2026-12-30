@@ -1,0 +1,56 @@
+@use '@/styles/sass/variables' as *;
+/* inspired on https://uizard.io/templates/website-templates/book-store-website/ */
+
+.navbar {
+  background-color: $light;
+  width: 100vw;
+  height: 8svh;
+  padding: 0px 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+
+  .left {
+    font-size: 1.4em;
+
+    a {
+      text-decoration: none;
+    }
+  }
+
+  .links {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  .navbar {
+    height: auto;
+    min-height: 8svh;
+    padding: 12px 6vw;
+    flex-wrap: wrap;
+
+    .links {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px 14px;
+    }
+  }
+}
+
+@media (max-width: 900px) {
+  .navbar {
+    height: auto;
+    min-height: 8svh;
+    flex-wrap: wrap;
+
+    > :global(form) {
+      order: 3;
+      flex-basis: 100%;
+      max-width: none;
+    }
+  }
+}
